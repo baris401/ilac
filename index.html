@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rıdvan'ın Süper Dünyası</title>
+    <!-- Satranç Kütüphaneleri -->
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    
+    <!-- İkonlar -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600&display=swap');
+
+        :root {
+            --primary: #FF6B6B;
+            --secondary: #4ECDC4;
+            --accent: #FFE66D;
+            --purple: #9B59B6;
+            --dark: #2C3E50;
+            --light: #F7F9FC;
+            --success: #2ecc71;
+            --bg-pattern: url('https://www.transparenttextures.com/patterns/cubes.png');
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--light);
+            background-image: var(--bg-pattern);
+            margin: 0;
+            padding: 0;
+            color: var(--dark);
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- Ana Yapı --- */
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 15px;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        .user-info h1 {
+            margin: 0;
+            font-size: 1.4rem;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            font-size: 1.1rem;
+            background: rgba(0,0,0,0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        .sound-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            transition: background 0.3s;
+        }
+
+        .sound-btn:hover {
+            background: rgba(255,255,255,0.4);
+        }
+
+        /* --- Navigasyon --- */
+        .nav-bar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 10px;
+            background: white;
+            overflow-x: auto;
+        }
+
+        .nav-btn {
+            background: var(--light);
+            border: 3px solid var(--secondary);
+            color: var(--dark);
+            padding: 8px 12px;
+            border-radius: 15px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .nav-btn.active {
+            background: var(--secondary);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 0 #3dbdb4;
+        }
+
+        /* --- İçerik Alanları --- */
+        .screen {
+            display: none;
+            padding: 20px;
+            flex-grow: 1;
+            animation: fadeIn 0.5s;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Matematik Bölümü --- */
+        .topic-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .topic-card {
+            background: white;
+            border: 3px solid var(--primary);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .topic-card:active {
+            transform: scale(0.95);
+        }
+
+        .topic-icon {
+            font-size: 2.5rem;
+            color: var(--primary);
+        }
+
+        .question-container {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            display: none; /* JS ile açılacak */
+        }
+
+        .question-text {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--dark);
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background: var(--light);
+            border: 2px solid #ddd;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            font-family: 'Fredoka', sans-serif;
+            transition: all 0.2s;
+        }
+
+        .option-btn.correct {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .option-btn.wrong {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* --- Hikaye Bölümü --- */
+        .story-content {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            border: 3px solid var(--purple);
+            font-size: 1.1rem;
+            line-height: 1.6;
+            min-height: 200px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            white-space: pre-wrap;
+        }
+
+        .theme-btn {
+            background: var(--purple);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            transition: transform 0.2s;
+        }
+        
+        .theme-btn:hover { transform: translateY(-3px); }
+        .theme-btn i { font-size: 1.5rem; }
+
+        /* --- Satranç Bölümü --- */
+        .chess-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #board {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .chess-controls {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        /* --- AI Robot (Akıllı Asistan) --- */
+        .robot-wrapper {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+
+        .robot-avatar {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            border: 4px solid var(--secondary);
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.3s;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .robot-avatar img {
+            width: 60%;
+        }
+
+        .robot-avatar:hover {
+            transform: scale(1.1);
+        }
+
+        .robot-bubble {
+            position: absolute;
+            bottom: 90px;
+            right: 0;
+            background: white;
+            padding: 15px;
+            border-radius: 15px 15px 0 15px;
+            width: 300px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.15);
+            display: none;
+            flex-direction: column;
+            border: 2px solid var(--secondary);
+        }
+
+        .robot-bubble.show {
+            display: flex;
+        }
+
+        .chat-content {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        .quick-btn {
+            background: #eef2f7;
+            border: 1px solid #ccc;
+            border-radius: 15px;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .quick-btn:hover { background: #dfe6f0; }
+
+        .typing-indicator {
+            font-style: italic;
+            color: #888;
+            font-size: 0.8rem;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* --- Market (Ödül) --- */
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            border-bottom: 3px solid #eee;
+        }
+
+        .buy-btn {
+            background: var(--accent);
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #d35400;
+        }
+
+        .buy-btn:disabled {
+            background: #eee;
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        /* --- Utility --- */
+        .btn {
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-family: 'Fredoka', sans-serif;
+            cursor: pointer;
+            font-size: 1rem;
+            color: white;
+            background: var(--dark);
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+        }
+        
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+
+        .btn-primary { background: var(--primary); }
+        .btn-secondary { background: var(--secondary); }
+        .btn-accent { background: var(--accent); color: var(--dark); }
+        .btn-purple { background: var(--purple); color: white; }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 20px;
+            display: none;
+            flex-direction: column;
+            z-index: 50;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Konfeti */
+        canvas#confetti {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .sound-disabled {
+            opacity: 0.5;
+            position: relative;
+        }
+        .sound-disabled::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 80%; height: 2px;
+            background: white;
+            transform: translate(-50%, -50%) rotate(45deg);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <div class="user-info">
+                <h1>Merhaba Rıdvan! 👋</h1>
+                <small>Hadi dahi olalım!</small>
+            </div>
+            <div class="header-controls">
+                <button class="sound-btn" id="global-sound-btn" onclick="toggleSound()" title="Sesi Aç/Kapat">
+                    <i class="fas fa-volume-up"></i>
+                </button>
+                <div class="stats">
+                    <span><i class="fas fa-coins" style="color: gold;"></i> <span id="gold-display">0</span></span>
+                </div>
+            </div>
+        </header>
+
+        <nav class="nav-bar">
+            <button class="nav-btn active" onclick="switchTab('math')"><i class="fas fa-calculator"></i> Matematik</button>
+            <button class="nav-btn" onclick="switchTab('story')"><i class="fas fa-book-open"></i> Hikaye</button>
+            <button class="nav-btn" onclick="switchTab('chess')"><i class="fas fa-chess-knight"></i> Satranç</button>
+            <button class="nav-btn" onclick="switchTab('shop')"><i class="fas fa-store"></i> Market</button>
+        </nav>
+
+        <!-- MATEMATİK EKRANI -->
+        <div id="math-screen" class="screen active">
+            <!-- Konu Seçimi -->
+            <div id="topic-selection">
+                <h2 style="text-align: center; color: var(--secondary);">Konu Seç</h2>
+                <div class="topic-grid">
+                    <div class="topic-card" onclick="startQuiz('Doğal Sayılar')">
+                        <i class="fas fa-sort-numeric-up topic-icon"></i>
+                        <span>Doğal Sayılar</span>
+                    </div>
+                    <div class="topic-card" onclick="startQuiz('Toplama İşlemi')">
+                        <i class="fas fa-plus-circle topic-icon"></i>
+                        <span>Toplama</span>
+                    </div>
+                    <div class="topic-card" onclick="startQuiz('Çıkarma İşlemi')">
+                        <i class="fas fa-minus-circle topic-icon"></i>
+                        <span>Çıkarma</span>
+                    </div>
+                    <div class="topic-card" onclick="startQuiz('Çarpma İşlemi')">
+                        <i class="fas fa-times-circle topic-icon"></i>
+                        <span>Çarpma</span>
+                    </div>
+                    <div class="topic-card" onclick="startQuiz('Bölme İşlemi')">
+                        <i class="fas fa-divide topic-icon"></i>
+                        <span>Bölme</span>
+                    </div>
+                    <div class="topic-card" onclick="startQuiz('Kesirler')">
+                        <i class="fas fa-pizza-slice topic-icon"></i>
+                        <span>Kesirler</span>
+                    </div>
+                    <div class="topic-card" onclick="startQuiz('Geometrik Cisimler')">
+                        <i class="fas fa-shapes topic-icon"></i>
+                        <span>Geometri</span>
+                    </div>
+                    <div class="topic-card" onclick="startQuiz('Zaman Ölçme')">
+                        <i class="fas fa-clock topic-icon"></i>
+                        <span>Zaman</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Soru Alanı -->
+            <div id="quiz-area" class="question-container">
+                <div class="loading-overlay" id="loading-spinner">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px;">Robotun soruyu hazırlıyor...</p>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <button class="btn" style="padding: 5px 10px; font-size: 0.8rem;" onclick="exitQuiz()"><i class="fas fa-arrow-left"></i> Çık</button>
+                    <button class="btn btn-accent" style="padding: 5px 10px; font-size: 0.8rem;" onclick="speakQuestion()"><i class="fas fa-volume-up"></i> Oku</button>
+                </div>
+
+                <div class="question-text" id="q-text">Soru buraya gelecek...</div>
+                <div class="options-grid" id="q-options">
+                    <!-- Şıklar buraya -->
+                </div>
+                
+                <div id="feedback-msg" style="margin-top: 15px; font-weight: bold; min-height: 20px;"></div>
+                
+                <button id="next-btn" class="btn btn-primary" style="width: 100%; margin-top: 20px; display: none;" onclick="nextQuestion()">Sıradaki Soru <i class="fas fa-arrow-right"></i></button>
+            </div>
+        </div>
+
+        <!-- HİKAYE EKRANI (YENİ) -->
+        <div id="story-screen" class="screen">
+            <h2 style="text-align: center; color: var(--purple);">✨ Masal Dünyası ✨</h2>
+            <p style="text-align: center;">Bir tema seç, Gemini sana özel bir hikaye yazsın!</p>
+            
+            <div class="topic-grid" id="story-themes">
+                <button class="theme-btn" onclick="generateStory('Uzay Macerası')">
+                    <i class="fas fa-rocket"></i> Uzay Macerası
+                </button>
+                <button class="theme-btn" onclick="generateStory('Sihirli Orman')">
+                    <i class="fas fa-tree"></i> Sihirli Orman
+                </button>
+                <button class="theme-btn" onclick="generateStory('Süper Kahramanlar')">
+                    <i class="fas fa-mask"></i> Süper Kahramanlar
+                </button>
+                <button class="theme-btn" onclick="generateStory('Futbol Sahası')">
+                    <i class="fas fa-futbol"></i> Futbol Maçı
+                </button>
+            </div>
+
+            <div id="story-display" style="display: none; margin-top: 20px; position: relative;">
+                 <div class="loading-overlay" id="story-loading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px;">Hikaye yazılıyor...</p>
+                </div>
+                <div class="story-content" id="story-text"></div>
+                <button class="btn btn-purple" style="width: 100%;" onclick="resetStory()">Başka Hikaye Seç</button>
+            </div>
+        </div>
+
+        <!-- SATRANÇ EKRANI -->
+        <div id="chess-screen" class="screen">
+            <h2 style="text-align: center;">Satranç Arenası</h2>
+            <div class="chess-container">
+                <div id="board" style="width: 100%"></div>
+                <div class="status" id="chess-status" style="font-weight: bold; color: var(--dark);">Sıra: Beyaz</div>
+                <div class="chess-controls">
+                    <button class="btn btn-secondary" onclick="resetGame()">Yeni Oyun</button>
+                    <button class="btn" onclick="undoMove()">Geri Al</button>
+                    <button class="btn btn-accent" onclick="makeRandomMove()">Bilgisayar Oynasın</button>
+                </div>
+                <p style="font-size: 0.9rem; color: #666; text-align: center;">Hamle yapmak için taşları sürükle Rıdvan!</p>
+            </div>
+        </div>
+
+        <!-- MARKET EKRANI -->
+        <div id="shop-screen" class="screen">
+            <h2 style="text-align: center; color: #d35400;">Ödül Marketi</h2>
+            <p style="text-align: center;">Matematik çöz, altın kazan, ödülleri kap!</p>
+            
+            <div class="shop-item">
+                <div>
+                    <strong><i class="fas fa-adjust"></i> Karanlık Mod</strong>
+                    <div style="font-size: 0.8rem;">Uygulamayı koyu renklere çevir.</div>
+                </div>
+                <button class="buy-btn" onclick="buyItem('darkmode', 50)">50 Altın</button>
+            </div>
+
+            <div class="shop-item">
+                <div>
+                    <strong><i class="fas fa-chess-board"></i> Yeşil Satranç Tahtası</strong>
+                    <div style="font-size: 0.8rem;">Satranç tahtasını yeşil yap.</div>
+                </div>
+                <button class="buy-btn" onclick="buyItem('greenboard', 100)">100 Altın</button>
+            </div>
+
+            <div class="shop-item">
+                <div>
+                    <strong><i class="fas fa-robot"></i> Altın Robot</strong>
+                    <div style="font-size: 0.8rem;">Robotunu altına dönüştür!</div>
+                </div>
+                <button class="buy-btn" onclick="buyItem('goldrobot', 200)">200 Altın</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ROBOT (AI ASSISTANT) -->
+    <div class="robot-wrapper">
+        <div class="robot-bubble" id="robot-chat">
+            <div class="chat-content" id="chat-history">
+                <div style="background: #eee; padding: 8px; border-radius: 8px; margin-bottom: 5px;">
+                    Merhaba Rıdvan! Ben senin Akıllı Robotunum. Her konuda bana danışabilirsin! 🤖
+                </div>
+            </div>
+            <!-- Hızlı Butonlar -->
+            <div class="quick-actions">
+                <button class="quick-btn" onclick="quickRobotAction('joke')">😂 Şaka Yap</button>
+                <button class="quick-btn" onclick="quickRobotAction('riddle')">🧩 Bilmece Sor</button>
+                <button class="quick-btn" onclick="quickRobotAction('fact')">💡 İlginç Bilgi</button>
+            </div>
+            
+            <div style="display: flex; gap: 5px;">
+                <input type="text" id="chat-input" placeholder="Soru sor..." style="flex: 1; padding: 8px; border: 2px solid #ddd; border-radius: 8px;">
+                <button onclick="askRobot()" style="background: var(--secondary); border: none; color: white; border-radius: 8px; width: 35px;"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+        <div class="robot-avatar" onclick="toggleChat()">
+            <!-- Simple SVG Robot -->
+            <svg viewBox="0 0 100 100" width="60" height="60">
+                <rect x="25" y="25" width="50" height="50" rx="10" fill="#3498db" />
+                <rect x="35" y="40" width="10" height="10" fill="white" />
+                <rect x="55" y="40" width="10" height="10" fill="white" />
+                <rect x="40" y="60" width="20" height="5" fill="white" />
+                <rect x="45" y="10" width="10" height="15" fill="#2c3e50" />
+                <circle cx="50" cy="10" r="5" fill="#e74c3c" />
+            </svg>
+        </div>
+    </div>
+
+    <canvas id="confetti"></canvas>
+
+    <script>
+        // API KEY
+        const API_KEY = "AIzaSyBGPjOZ3txt8QM2yM4GSEGIzR4hr2743Nk"; 
+
+        // STATE
+        let gameState = {
+            gold: 0,
+            currentTopic: '',
+            currentQuestion: null,
+            inventory: [],
+            streak: 0,
+            soundEnabled: true
+        };
+
+        // --- UI KONTROLÜ ---
+        function switchTab(tabName) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(tabName + '-screen').classList.add('active');
+            
+            // Buton aktifliği (Index bulma)
+            const tabs = ['math', 'story', 'chess', 'shop'];
+            const btnIndex = tabs.indexOf(tabName);
+            if(btnIndex !== -1) {
+                document.querySelectorAll('.nav-btn')[btnIndex].classList.add('active');
+            }
+
+            if(tabName === 'chess') {
+                setTimeout(() => { board.resize(); }, 200);
+            }
+        }
+
+        function toggleChat() {
+            document.getElementById('robot-chat').classList.toggle('show');
+        }
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            const btn = document.getElementById('global-sound-btn');
+            const icon = btn.querySelector('i');
+            
+            if(gameState.soundEnabled) {
+                icon.className = 'fas fa-volume-up';
+                btn.classList.remove('sound-disabled');
+            } else {
+                icon.className = 'fas fa-volume-mute';
+                btn.classList.add('sound-disabled');
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        // --- GENERIC API CALL ---
+        async function callGemini(prompt) {
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+                const data = await response.json();
+                return data.candidates[0].content.parts[0].text;
+            } catch (error) {
+                console.error("API Error", error);
+                throw error;
+            }
+        }
+
+        // --- MATEMATİK MOTORU ---
+        async function startQuiz(topic) {
+            gameState.currentTopic = topic;
+            document.getElementById('topic-selection').style.display = 'none';
+            document.getElementById('quiz-area').style.display = 'block';
+            await generateQuestion(topic);
+        }
+
+        function exitQuiz() {
+            document.getElementById('topic-selection').style.display = 'block';
+            document.getElementById('quiz-area').style.display = 'none';
+        }
+
+        async function generateQuestion(topic) {
+            document.getElementById('loading-spinner').style.display = 'flex';
+            document.getElementById('q-text').innerText = "";
+            document.getElementById('q-options').innerHTML = "";
+            document.getElementById('feedback-msg').innerText = "";
+            document.getElementById('next-btn').style.display = "none";
+
+            const prompt = `Sen 3. sınıf öğrencisi Rıdvan için eğlenceli bir matematik öğretmenisin. 
+            Konu: ${topic}. 
+            Lütfen 3. sınıf müfredatına uygun, çözmesi zevkli, hikayeleştirilmiş tek bir soru hazırla.
+            4 tane şık ver.
+            Yanıtı JSON formatında ver: {"question": "Soru metni", "options": ["A", "B", "C", "D"], "answer": "Doğru Olan Şıkkın Metni (Tam aynısı olmalı)", "explanation": "Kısa açıklama"}
+            Sadece JSON döndür.`;
+
+            try {
+                let text = await callGemini(prompt);
+                text = text.replace(/```json/g, '').replace(/```/g, '').trim();
+                const questionData = JSON.parse(text);
+                gameState.currentQuestion = questionData;
+                displayQuestion(questionData);
+            } catch (error) {
+                document.getElementById('q-text').innerText = "Robot bağlantısı koptu Rıdvan, tekrar dene!";
+                document.getElementById('loading-spinner').style.display = 'none';
+            }
+        }
+
+        function displayQuestion(data) {
+            document.getElementById('loading-spinner').style.display = 'none';
+            document.getElementById('q-text').innerText = data.question;
+            const optionsDiv = document.getElementById('q-options');
+            optionsDiv.innerHTML = "";
+
+            data.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(btn, opt);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(btnElement, selectedAnswer) {
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => b.disabled = true);
+            const correct = gameState.currentQuestion.answer;
+            
+            if (selectedAnswer.trim() === correct.trim()) {
+                btnElement.classList.add('correct');
+                document.getElementById('feedback-msg').innerText = "Harikasın Rıdvan! Doğru Bildin! 🎉";
+                document.getElementById('feedback-msg').style.color = "green";
+                addGold(10);
+                fireConfetti();
+                addChatBubble("Robot", "Tebrikler Rıdvan! Matematik ustasısın.");
+            } else {
+                btnElement.classList.add('wrong');
+                btns.forEach(b => {
+                    if (b.innerText.trim() === correct.trim()) b.classList.add('correct');
+                });
+                document.getElementById('feedback-msg').innerText = "Olsun, tekrar deneyelim.";
+                document.getElementById('feedback-msg').style.color = "red";
+                addChatBubble("Robot", `Doğru cevap: ${correct}. Çünkü: ${gameState.currentQuestion.explanation}`);
+            }
+            document.getElementById('next-btn').style.display = 'block';
+        }
+
+        function nextQuestion() {
+            generateQuestion(gameState.currentTopic);
+        }
+
+        function addGold(amount) {
+            gameState.gold += amount;
+            const el = document.getElementById('gold-display');
+            el.style.transform = "scale(1.5)";
+            el.style.color = "gold";
+            setTimeout(() => {
+                el.innerText = gameState.gold;
+                el.style.transform = "scale(1)";
+                el.style.color = "";
+            }, 300);
+        }
+
+        function speakQuestion() {
+            if (!gameState.soundEnabled) return;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const text = document.getElementById('q-text').innerText;
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'tr-TR';
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // --- HİKAYE MODU (YENİ) ---
+        async function generateStory(theme) {
+            document.getElementById('story-themes').style.display = 'none';
+            document.getElementById('story-display').style.display = 'block';
+            document.getElementById('story-loading').style.display = 'flex';
+            document.getElementById('story-text').innerHTML = "";
+
+            const prompt = `Sen 3. sınıf öğrencisi Rıdvan için bir masalcı robotsun. Tema: ${theme}.
+            Rıdvan'ın başrol olduğu, eğlenceli, öğretici ve içinde basit bir matematik sorusunun gizlendiği kısa bir hikaye yaz.
+            Hikaye sonunda soruyu sor.`;
+
+            try {
+                const story = await callGemini(prompt);
+                document.getElementById('story-loading').style.display = 'none';
+                document.getElementById('story-text').innerText = story;
+                
+                if(gameState.soundEnabled) {
+                    const utt = new SpeechSynthesisUtterance(story);
+                    utt.lang = 'tr-TR';
+                    window.speechSynthesis.speak(utt);
+                }
+            } catch (error) {
+                document.getElementById('story-loading').style.display = 'none';
+                document.getElementById('story-text').innerText = "Hikaye oluşturulamadı, bağlantını kontrol et Rıdvan!";
+            }
+        }
+
+        function resetStory() {
+            document.getElementById('story-themes').style.display = 'grid';
+            document.getElementById('story-display').style.display = 'none';
+            window.speechSynthesis.cancel();
+        }
+
+        // --- ROBOT CHAT ---
+        async function askRobot() {
+            const input = document.getElementById('chat-input');
+            const msg = input.value;
+            if(!msg) return;
+
+            addChatBubble("Sen", msg);
+            input.value = "";
+
+            const prompt = `Sen 3. sınıf öğrencisi Rıdvan'ın öğretmenisin. Arkadaş canlısısın.
+            Kullanıcı sorusu: "${msg}". 3. sınıf seviyesinde cevapla.`;
+
+            const loadId = addChatBubble("Robot", "...", true);
+
+            try {
+                const reply = await callGemini(prompt);
+                document.getElementById(loadId).innerText = reply;
+                if(gameState.soundEnabled) {
+                     const utt = new SpeechSynthesisUtterance(reply);
+                     utt.lang='tr-TR';
+                     window.speechSynthesis.speak(utt);
+                }
+            } catch(e) {
+                document.getElementById(loadId).innerText = "Bağlantım koptu :(";
+            }
+        }
+
+        async function quickRobotAction(type) {
+            let prompt = "";
+            if(type === 'joke') prompt = "3. sınıf çocuğunun anlayacağı çok komik bir şaka yap.";
+            if(type === 'riddle') prompt = "3. sınıf seviyesinde zor ama eğlenceli bir bilmece sor. Cevabı hemen söyleme.";
+            if(type === 'fact') prompt = "Çocuklar için çok ilginç, şaşırtıcı kısa bir bilimsel bilgi ver.";
+
+            addChatBubble("Sen", type === 'joke' ? "Bana şaka yap!" : type === 'riddle' ? "Bilmece sor!" : "İlginç bilgi ver!");
+            const loadId = addChatBubble("Robot", "...", true);
+            
+            try {
+                const reply = await callGemini(prompt);
+                document.getElementById(loadId).innerText = reply;
+                 if(gameState.soundEnabled) {
+                     const utt = new SpeechSynthesisUtterance(reply);
+                     utt.lang='tr-TR';
+                     window.speechSynthesis.speak(utt);
+                }
+            } catch(e) {
+                document.getElementById(loadId).innerText = "Hata oluştu.";
+            }
+        }
+
+        function addChatBubble(sender, text, isTemp=false) {
+            const history = document.getElementById('chat-history');
+            const div = document.createElement('div');
+            const bg = sender === "Sen" ? "#d1ecf1" : "#eee";
+            div.style.cssText = `background: ${bg}; padding: 8px; border-radius: 8px; margin-bottom: 5px;`;
+            div.innerHTML = `<strong>${sender}:</strong> ${text}`;
+            const id = 'msg-' + Date.now();
+            div.id = id;
+            history.appendChild(div);
+            history.scrollTop = history.scrollHeight;
+            return id;
+        }
+
+        // --- SATRANÇ (Değişmedi, aynı fonksiyonlar) ---
+        var board = null;
+        var game = new Chess();
+
+        function onDragStart (source, piece, position, orientation) {
+            if (game.game_over()) return false;
+            if ((game.turn() === 'w' && piece.search(/^b/) !== -1) ||
+                (game.turn() === 'b' && piece.search(/^w/) !== -1)) return false;
+        }
+
+        function onDrop (source, target) {
+            var move = game.move({ from: source, to: target, promotion: 'q' });
+            if (move === null) return 'snapback';
+            updateStatus();
+            window.setTimeout(makeRandomMove, 250);
+        }
+
+        function onSnapEnd () { board.position(game.fen()); }
+
+        function updateStatus () {
+            var status = '';
+            var moveColor = game.turn() === 'b' ? 'Siyah' : 'Beyaz';
+            if (game.in_checkmate()) status = 'Oyun Bitti, ' + moveColor + ' mat oldu.';
+            else if (game.in_draw()) status = 'Oyun Berabere';
+            else {
+                status = 'Sıra: ' + moveColor;
+                if (game.in_check()) status += ', ' + moveColor + ' şah çekildi!';
+            }
+            document.getElementById('chess-status').innerText = status;
+        }
+
+        function makeRandomMove () {
+            if(game.game_over()) return;
+            var possibleMoves = game.moves();
+            if (possibleMoves.length === 0) return;
+            var randomIdx = Math.floor(Math.random() * possibleMoves.length);
+            game.move(possibleMoves[randomIdx]);
+            board.position(game.fen());
+            updateStatus();
+        }
+
+        function resetGame() { game.reset(); board.start(); updateStatus(); }
+        function undoMove() { game.undo(); game.undo(); board.position(game.fen()); updateStatus(); }
+
+        var config = { draggable: true, position: 'start', onDragStart: onDragStart, onDrop: onDrop, onSnapEnd: onSnapEnd, pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png' };
+
+        // --- MARKET ---
+        function buyItem(item, cost) {
+            if(gameState.gold >= cost) {
+                gameState.gold -= cost;
+                document.getElementById('gold-display').innerText = gameState.gold;
+                if(item === 'darkmode') document.body.style.filter = "invert(0.9)";
+                else if(item === 'greenboard') {
+                    const style = document.createElement('style');
+                    style.innerHTML = `.white-1e1d7 { background-color: #f0d9b5; } .black-3c85d { background-color: #b58863; }`;
+                    document.head.appendChild(style);
+                } else if(item === 'goldrobot') document.querySelector('.robot-avatar rect').setAttribute('fill', 'gold');
+                alert("Satın alma başarılı! Güle güle kullan Rıdvan!");
+            } else {
+                alert("Yeterli altının yok Rıdvan! Biraz daha matematik çözmelisin.");
+            }
+        }
+
+        // --- KONFETİ ---
+        function fireConfetti() {
+            const canvas = document.getElementById('confetti');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            let particles = [];
+            for(let i=0; i<100; i++) {
+                particles.push({x: Math.random()*canvas.width, y: -10, r: Math.random()*5+2, d: Math.random()*5+2, color: `hsl(${Math.random()*360}, 100%, 50%)`, tilt: Math.floor(Math.random()*10)-10});
+            }
+            let angle = 0;
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                angle += 0.01;
+                for(let i=0; i<particles.length; i++) {
+                    let p = particles[i];
+                    p.y += Math.cos(angle + p.d) + 1 + p.r/2;
+                    p.x += Math.sin(angle) * 2;
+                    ctx.beginPath(); ctx.lineWidth = p.r; ctx.strokeStyle = p.color;
+                    ctx.moveTo(p.x + p.tilt + p.r/2, p.y); ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r/2); ctx.stroke();
+                    if(p.y > canvas.height) particles[i] = {x: Math.random()*canvas.width, y: -10, r: p.r, d: p.d, color: p.color, tilt: p.tilt};
+                }
+                if(performance.now() % 3000 < 2500) requestAnimationFrame(draw); else ctx.clearRect(0,0,canvas.width,canvas.height);
+            }
+            let animationId = requestAnimationFrame(draw);
+            setTimeout(() => { cancelAnimationFrame(animationId); ctx.clearRect(0,0,canvas.width,canvas.height); }, 2000);
+        }
+
+        window.onload = function() {
+            board = Chessboard('board', config);
+            window.addEventListener('resize', () => { board.resize(); });
+        };
+    </script>
+</body>
+</html>
